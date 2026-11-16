@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { type CropInfo, sameCrop } from "@/ipc/crop";
-import { cancelEnhance, enhance, type GuardNotice, onEnhanceProgress, type RunProgress } from "@/ipc/enhance";
+import { cancelEnhance, enhance, onEnhanceProgress, type RunProgress } from "@/ipc/enhance";
 import type { Face } from "@/ipc/faces";
 import type { ImageRecord } from "@/ipc/images";
-import { ENHANCEMENTS } from "@/lib/enhancements";
 import { withChoice } from "@/lib/faces";
 import { report } from "@/lib/report";
 import { useFileEnhancements } from "@/stores/enhancements";
 import { useFaceChoice, useFacesStore } from "@/stores/faces";
+import { useGuardsStore } from "@/stores/guards";
 import { useSettingsStore } from "@/stores/settings";
 
 /** Where an enhanced result's pixels are, and how large they are. */
@@ -55,7 +55,7 @@ export type EnhancementRun = {
  *       |                                                                |
  *       +-- done -> { outcome: "enhanced", identity, w, h, faces? } -----+--> enhanced pane, faces store
  *       |           { outcome: "stopped" }  -> nothing
- *       |   guarded? -> warning notice (toasts.guardKept), one per enhancement
+ *       |   guarded -> guards store, for the enhancement rows
  *       +-- rejects -> notice (errors.enhanceFailed)
  *       |
  *       +-- onEnhanceProgress -> report.run === mine ? keep : discard --> bar
@@ -87,7 +87,8 @@ export type EnhancementRun = {
  *
  * **No store.** The authoritative single-run slot is in Rust, and a store here would be a second copy
  * of it that can disagree. Nothing outside the canvas reads the run: the sidebar's rows describe what
- * *will* be run, not what is running.
+ * *will* be run, not what is running. The one thing a finished run leaves for them - which guarded
+ * enhancement kept part of the photograph - goes to the guards store, as the faces it found go to theirs.
  *
  * **Called once**, from the component that draws both panes and the bar.
  *
@@ -268,23 +269,12 @@ export const useEnhancementRun = (file: ImageRecord | undefined, crop?: CropInfo
                 }
 
                 /*
-                 * A warning rather than an error: the run succeeded and its result is drawn. What it does
-                 * not show is that, in that much of it, the result is the photograph it started from -
-                 * which on a photograph the model could not handle at all is the whole of it, and looks
-                 * exactly like an enhancement that did nothing.
-                 *
-                 * One toast per photograph and family, replaced rather than stacked: a step served from the
-                 * store answers its tally again, so every re-run of the chain - another slider, another crop,
-                 * another face - would otherwise add the same warning once more.
+                 * Recorded for the rows rather than raised as a notice: what it says is about one
+                 * enhancement on this photograph, and stays true until that enhancement changes, so it
+                 * belongs on its row, not in a notice that fades. Recorded on every finished run, so a
+                 * run that kept nothing clears what an earlier one reported.
                  */
-                for (const guarded of outcome.guarded ?? []) {
-                    const entry = ENHANCEMENTS.find(({ family }) => family === guarded.family);
-                    const enhancement = entry ? notice.current(entry.nameKey) : guarded.operation;
-
-                    toast.warning(notice.current("toasts.guardKept", { enhancement, share: keptShare(guarded) }), {
-                        id: `guard-${source}-${guarded.family}`,
-                    });
-                }
+                useGuardsStore.getState().recordGuards(source, crop, operations, outcome.guarded ?? []);
             },
             (error: unknown) => {
                 ended();
@@ -321,18 +311,4 @@ export const useEnhancementRun = (file: ImageRecord | undefined, crop?: CropInfo
         ...(enhanced && { enhanced }),
         ...(indicator && { report: indicator }),
     };
-};
-
-/**
- * How much of the photograph `guarded` left unprocessed, as the notice says it: a whole percentage,
- * floored, never `0%` for a tile kept and never `100%` short of every tile - the CLI's rule. In whole
- * numbers, as the CLI's is, so that 29 tiles of 100 is 29% here too rather than the 28% that
- * `29 / 100 * 100` floors to.
- */
-export const keptShare = ({ kept, tiles }: GuardNotice): string => {
-    if (kept >= tiles) return "100%";
-
-    const percent = Math.min(99, Math.floor((kept * 100) / tiles));
-
-    return percent === 0 ? "<1%" : `${percent}%`;
 };

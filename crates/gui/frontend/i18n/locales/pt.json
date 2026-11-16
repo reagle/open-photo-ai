@@ -275,7 +275,6 @@
         }
     },
     "toasts": {
-        "guardKept": "{{enhancement}} deixou {{share}} desta foto inalterado: este modelo não conseguiu processar essa parte. Experimente outro modelo.",
         "unsupportedFiles_one": "O arquivo \"{{names}}\" não é compatível.",
         "unsupportedFiles_other": "{{count}} arquivos não são compatíveis: {{names}}"
     },
@@ -357,7 +356,8 @@
             "button": "Selecionar rostos ({{count}})"
         },
         "infoFaces": "{{name}}, {{faces}}, {{quality}}",
-        "infoScale": "{{name}}, {{scale}}x, {{quality}}"
+        "infoScale": "{{name}}, {{scale}}x, {{quality}}",
+        "guardKept": "{{share}} inalterado: este modelo não conseguiu processá-lo. Experimente outro."
     },
     "preview": {
         "empty": {

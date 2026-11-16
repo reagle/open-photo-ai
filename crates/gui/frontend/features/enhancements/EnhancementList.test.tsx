@@ -7,6 +7,7 @@ import { track } from "@/lib/faro";
 import { useAutopilotStore } from "@/stores/autopilot";
 import { useEnhancementStore } from "@/stores/enhancements";
 import { useFileStore } from "@/stores/files";
+import { useGuardsStore } from "@/stores/guards";
 import { APPLY_ORDER, CATALOGUE, HOLIDAY, openFiles, render, resetFileStore, SUNSET } from "@/test/support";
 import { EnhancementList } from "./EnhancementList";
 
@@ -363,6 +364,94 @@ describe("the enhancements on the current image", () => {
         // catalogue stops publishing, and it is also what the render before the catalogue arrives
         // looks like.
         await waitFor(() => expect(infoLines()).toEqual(["berlin, 2x, fp32"]));
+    });
+});
+
+describe("an enhancement whose model left part of the photograph unprocessed", () => {
+    const guardLines = () =>
+        [...document.querySelectorAll("[data-slot='enhancement-guard']")].map((element) => element.textContent);
+
+    const stockholmKept = (kept: number, tiles: number) => ({
+        operation: "Stockholm (FP32)",
+        family: "denoise" as const,
+        kept,
+        tiles,
+    });
+
+    const record = (operations: Operation[], kept: number, tiles: number) =>
+        act(() =>
+            useGuardsStore
+                .getState()
+                .recordGuards(HOLIDAY.identity ?? "", undefined, operations, [stockholmKept(kept, tiles)]),
+        );
+
+    beforeEach(() => {
+        localStorage.clear();
+        forgetCatalogue();
+        resetFileStore();
+        useEnhancementStore.setState({ autopilot: true, enhancements: new Map() });
+        useGuardsStore.setState(useGuardsStore.getInitialState(), true);
+        published = CATALOGUE;
+        openFiles(HOLIDAY);
+    });
+
+    it("says on its row how much was left unchanged, and nothing on the others", async () => {
+        const operations = [denoise("stockholm", "fp32", 1), upscale("kyoto", "fp32", 2)];
+        stack(...operations);
+        await mount();
+
+        record(operations, 468, 468);
+
+        await waitFor(() =>
+            expect(guardLines()).toEqual(["100% unchanged: this model couldn't process it. Try another."]),
+        );
+        expect(document.querySelectorAll("[data-slot='enhancement-row']")[0]).toContainElement(
+            document.querySelector("[data-slot='enhancement-guard']") as HTMLElement,
+        );
+    });
+
+    it("never rounds a kept tile away, nor all but one up to the whole", async () => {
+        const operations = [denoise("stockholm", "fp32", 1)];
+        stack(...operations);
+        await mount();
+
+        for (const [kept, share] of [
+            [1, "<1%"],
+            [212, "49%"],
+            [424, "99%"],
+        ] as const) {
+            record(operations, kept, 425);
+            await waitFor(() => expect(guardLines()[0]).toMatch(new RegExp(`^${share} `)));
+        }
+
+        // In whole numbers, as the CLI counts: floating point would floor 29 of 100 to 28%.
+        record(operations, 29, 100);
+        await waitFor(() => expect(guardLines()[0]).toMatch(/^29% /));
+    });
+
+    it("drops the note as soon as the row names another model, before any re-run", async () => {
+        const operations = [denoise("stockholm", "fp32", 1)];
+        stack(...operations);
+        await mount();
+        record(operations, 468, 468);
+        await waitFor(() => expect(guardLines()).toHaveLength(1));
+
+        act(() => useEnhancementStore.getState().replaceEnhancement(HOLIDAY.path, denoise("gothenburg", "fp32", 1)));
+
+        await waitFor(() => expect(guardLines()).toEqual([]));
+    });
+
+    it("keeps the note when only the strength changes", async () => {
+        const operations = [denoise("stockholm", "fp32", 1)];
+        stack(...operations);
+        await mount();
+        record(operations, 468, 468);
+        await waitFor(() => expect(guardLines()).toHaveLength(1));
+
+        act(() => useEnhancementStore.getState().replaceEnhancement(HOLIDAY.path, denoise("stockholm", "fp32", 0.5)));
+
+        await waitFor(() => expect(infoLines()).toEqual(["Stockholm, 50%, HD"]));
+        expect(guardLines()).toHaveLength(1);
     });
 });
 

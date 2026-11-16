@@ -268,7 +268,6 @@
         }
     },
     "toasts": {
-        "guardKept": "{{enhancement}} 未处理此照片的 {{share}}：该模型无法处理这部分。请尝试其他模型。",
         "unsupportedFiles_other": "有 {{count}} 个文件不受支持：{{names}}"
     },
     "enhancements": {
@@ -347,7 +346,8 @@
             "button": "选择人脸（{{count}}）"
         },
         "infoFaces": "{{name}}，{{faces}}，{{quality}}",
-        "infoScale": "{{name}}，{{scale}}x，{{quality}}"
+        "infoScale": "{{name}}，{{scale}}x，{{quality}}",
+        "guardKept": "{{share}} 未处理：该模型无法处理这部分。请尝试其他模型。"
     },
     "preview": {
         "empty": {

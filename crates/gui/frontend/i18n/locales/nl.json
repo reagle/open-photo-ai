@@ -275,7 +275,6 @@
         }
     },
     "toasts": {
-        "guardKept": "{{enhancement}} heeft {{share}} van deze foto ongewijzigd gelaten: dit model kon dat deel niet verwerken. Probeer een ander model.",
         "unsupportedFiles_one": "Het bestand \"{{names}}\" wordt niet ondersteund.",
         "unsupportedFiles_other": "{{count}} bestanden worden niet ondersteund: {{names}}"
     },
@@ -357,7 +356,8 @@
             "button": "Gezichten selecteren ({{count}})"
         },
         "infoFaces": "{{name}}, {{faces}}, {{quality}}",
-        "infoScale": "{{name}}, {{scale}}x, {{quality}}"
+        "infoScale": "{{name}}, {{scale}}x, {{quality}}",
+        "guardKept": "{{share}} ongewijzigd: dit model kon het niet verwerken. Probeer een ander."
     },
     "preview": {
         "empty": {

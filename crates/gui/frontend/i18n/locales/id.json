@@ -268,7 +268,6 @@
         }
     },
     "toasts": {
-        "guardKept": "{{enhancement}} membiarkan {{share}} foto ini tidak berubah: model ini tidak dapat memproses bagian tersebut. Coba model lain.",
         "unsupportedFiles_other": "{{count}} file tidak didukung: {{names}}"
     },
     "enhancements": {
@@ -347,7 +346,8 @@
             "button": "Pilih wajah ({{count}})"
         },
         "infoFaces": "{{name}}, {{faces}}, {{quality}}",
-        "infoScale": "{{name}}, {{scale}}x, {{quality}}"
+        "infoScale": "{{name}}, {{scale}}x, {{quality}}",
+        "guardKept": "{{share}} tidak berubah: model ini tidak dapat memprosesnya. Coba yang lain."
     },
     "preview": {
         "empty": {

@@ -11,9 +11,10 @@ import { detectFaces, type Face } from "@/ipc/faces";
 import { useEnhancementStore } from "@/stores/enhancements";
 import { useFacesStore } from "@/stores/faces";
 import { useFileStore } from "@/stores/files";
+import { useGuardsStore } from "@/stores/guards";
 import { useSettingsStore } from "@/stores/settings";
 import { FRAMING, HOLIDAY, openFiles, render, resetFileStore, SUNSET } from "@/test/support";
-import { type EnhancementRun, keptShare, useEnhancementRun } from "./useEnhancementRun";
+import { type EnhancementRun, useEnhancementRun } from "./useEnhancementRun";
 
 // The seams themselves are pinned by `ipc/enhance.test.ts` and `ipc/faces.test.ts` against the wire;
 // here they are mocked so this file is about what the hook asks for and what it does with the answers.
@@ -122,6 +123,7 @@ beforeEach(() => {
 
     useEnhancementStore.setState({ autopilot: true, enhancements: new Map() });
     useFacesStore.setState(useFacesStore.getInitialState(), true);
+    useGuardsStore.setState(useGuardsStore.getInitialState(), true);
     useSettingsStore.setState({ processor: "auto" });
 
     // Both photographs are open, as they are wherever this hook is given one: the canvas hands it a
@@ -403,6 +405,14 @@ describe("a run that does not finish", () => {
 
 describe("a run whose model left part of the photograph unprocessed", () => {
     const toast = () => document.querySelector("[data-sonner-toast]");
+    const guards = () => useGuardsStore.getState().guards.get(HOLIDAY.identity ?? "")?.kept;
+
+    const denoise = (codename: string): Operation => ({
+        family: "denoise",
+        codename,
+        precision: "fp32",
+        parameters: { strength: 1 },
+    });
 
     const stockholm = (kept: number, tiles: number) => ({
         operation: "Stockholm (FP32)",
@@ -411,8 +421,8 @@ describe("a run whose model left part of the photograph unprocessed", () => {
         tiles,
     });
 
-    it("draws the result and warns that the enhancement left the photograph unchanged", async () => {
-        stack(HOLIDAY.path, upscale(2));
+    it("draws the result and records the guard for the row, raising no notice", async () => {
+        stack(HOLIDAY.path, denoise("stockholm"));
         mount();
 
         pending[0]?.settle({
@@ -424,56 +434,30 @@ describe("a run whose model left part of the photograph unprocessed", () => {
         });
 
         await waitFor(() =>
-            expect(toast()).toHaveTextContent(
-                "Denoise left 100% of this photo unchanged: this model couldn't process that part. Try another model.",
-            ),
+            expect(guards()).toEqual([{ ...stockholm(425, 425), codename: "stockholm", precision: "fp32" }]),
         );
         expect(answer.enhanced).toEqual({ identity: "abcdef0123456789", width: 6000, height: 4000 });
-    });
-
-    it("replaces its warning when a re-run served from the store answers the same tally", async () => {
-        stack(HOLIDAY.path, upscale(2));
-        const view = mount();
-        const settle = (index: number) =>
-            pending[index]?.settle({
-                outcome: "enhanced",
-                identity: "abcdef0123456789",
-                width: 6000,
-                height: 4000,
-                guarded: [stockholm(425, 425)],
-            });
-
-        settle(0);
-        await waitFor(() => expect(toast()).not.toBeNull());
-
-        view.rerender(<Probe file={HOLIDAY} crop={FRAMING} />);
-        await waitFor(() => expect(asked).toHaveBeenCalledTimes(2));
-        settle(1);
-        await waitFor(() => expect(answer.enhanced).toBeDefined());
-
-        expect(document.querySelectorAll("[data-sonner-toast]")).toHaveLength(1);
-    });
-
-    it("says nothing for a run that answered no guard", async () => {
-        stack(HOLIDAY.path, upscale(2));
-        mount();
-
-        pending[0]?.settle({ outcome: "enhanced", identity: "abcdef0123456789", width: 6000, height: 4000 });
-
-        await waitFor(() => expect(answer.enhanced).toBeDefined());
         expect(toast()).toBeNull();
     });
 
-    it("never rounds a kept tile away, nor all but one up to the whole", () => {
-        expect(keptShare(stockholm(1, 425))).toBe("<1%");
-        expect(keptShare(stockholm(212, 425))).toBe("49%");
-        expect(keptShare(stockholm(424, 425))).toBe("99%");
-        expect(keptShare(stockholm(425, 425))).toBe("100%");
-    });
+    it("clears what an earlier run recorded once a run answers no guard", async () => {
+        stack(HOLIDAY.path, denoise("stockholm"));
+        mount();
 
-    it("counts in whole numbers, as the CLI does, where floating point would floor 29 of 100 to 28%", () => {
-        expect(keptShare(stockholm(29, 100))).toBe("29%");
-        expect(keptShare(stockholm(58, 200))).toBe("29%");
+        pending[0]?.settle({
+            outcome: "enhanced",
+            identity: "abcdef0123456789",
+            width: 6000,
+            height: 4000,
+            guarded: [stockholm(425, 425)],
+        });
+        await waitFor(() => expect(guards()).toHaveLength(1));
+
+        stack(HOLIDAY.path, denoise("gothenburg"));
+        await waitFor(() => expect(pending).toHaveLength(2));
+        pending[1]?.settle({ outcome: "enhanced", identity: "0123456789abcdef", width: 6000, height: 4000 });
+
+        await waitFor(() => expect(guards()).toEqual([]));
     });
 });
 

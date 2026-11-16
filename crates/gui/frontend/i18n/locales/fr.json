@@ -282,7 +282,6 @@
         }
     },
     "toasts": {
-        "guardKept": "{{enhancement}} a laissé {{share}} de cette photo inchangé : ce modèle n'a pas pu traiter cette partie. Essayez un autre modèle.",
         "unsupportedFiles_one": "Le fichier « {{names}} » n'est pas pris en charge.",
         "unsupportedFiles_many": "{{count}} fichiers ne sont pas pris en charge : {{names}}",
         "unsupportedFiles_other": "{{count}} fichiers ne sont pas pris en charge : {{names}}"
@@ -367,7 +366,8 @@
             "button": "Sélectionner les visages ({{count}})"
         },
         "infoFaces": "{{name}}, {{faces}}, {{quality}}",
-        "infoScale": "{{name}}, {{scale}}x, {{quality}}"
+        "infoScale": "{{name}}, {{scale}}x, {{quality}}",
+        "guardKept": "{{share}} inchangé : ce modèle n'a pas pu le traiter. Essayez-en un autre."
     },
     "preview": {
         "empty": {

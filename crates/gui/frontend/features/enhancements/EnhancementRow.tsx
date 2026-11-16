@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { X } from "lucide-react";
+import { TriangleAlert, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverTrigger } from "@/components/ui/popover";
@@ -13,6 +13,7 @@ import { report } from "@/lib/report";
 import { toPercent } from "@/lib/utils";
 import { useImageCrop } from "@/stores/crop";
 import { useFaceChoice, useFacesStore, useImageFaces } from "@/stores/faces";
+import { keptShare, useGuardKept } from "@/stores/guards";
 import { useSettingsStore } from "@/stores/settings";
 import { ColorBalanceOptions } from "./ColorBalanceOptions";
 import { ColorizationOptions } from "./ColorizationOptions";
@@ -90,6 +91,14 @@ export const EnhancementRow = ({
      */
     const choice = useFaceChoice(identity);
     const chosen = enabledFaces(faces ?? [], choice).length;
+
+    /*
+     * What this enhancement's guard left unprocessed in the latest run, if anything. On the row rather
+     * than in a notice: it is about this enhancement on this photograph, and stays true until the
+     * enhancement's model changes, so it stays where the user looks to change it. Gone as soon as the
+     * row names another model or precision, without waiting for the re-run.
+     */
+    const kept = useGuardKept(identity, crop, operation);
 
     /*
      * Whether the Select faces dialog is up, held here rather than in `FaceRecoveryOptions` so the
@@ -306,6 +315,15 @@ export const EnhancementRow = ({
                             <span className="text-xs text-foreground-dim italic" data-slot="enhancement-info">
                                 {info()}
                             </span>
+                            {kept && (
+                                <span
+                                    className="flex items-start gap-1 text-xs text-warning"
+                                    data-slot="enhancement-guard"
+                                >
+                                    <TriangleAlert className="mt-px size-3 flex-none" aria-hidden />
+                                    {t("enhancements.guardKept", { share: keptShare(kept) })}
+                                </span>
+                            )}
                         </span>
                     </button>
                 </PopoverTrigger>

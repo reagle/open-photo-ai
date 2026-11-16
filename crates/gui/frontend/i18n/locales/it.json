@@ -282,7 +282,6 @@
         }
     },
     "toasts": {
-        "guardKept": "{{enhancement}} ha lasciato invariato il {{share}} di questa foto: questo modello non è riuscito a elaborare quella parte. Prova un altro modello.",
         "unsupportedFiles_one": "Il file \"{{names}}\" non è supportato.",
         "unsupportedFiles_many": "{{count}} file non sono supportati: {{names}}",
         "unsupportedFiles_other": "{{count}} file non sono supportati: {{names}}"
@@ -367,7 +366,8 @@
             "button": "Seleziona volti ({{count}})"
         },
         "infoFaces": "{{name}}, {{faces}}, {{quality}}",
-        "infoScale": "{{name}}, {{scale}}x, {{quality}}"
+        "infoScale": "{{name}}, {{scale}}x, {{quality}}",
+        "guardKept": "{{share}} invariato: questo modello non è riuscito a elaborarlo. Provane un altro."
     },
     "preview": {
         "empty": {
