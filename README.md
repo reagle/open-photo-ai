@@ -26,7 +26,7 @@ It currently supports the following enhancements:
 
 **Why a fork.** Some of the work depends on changes to [vegidio/rust-sak](https://github.com/vegidio/rust-sak) (the project's shared library) that have to be released upstream first. Until then they live in my fork, [reagle/rust-sak](https://github.com/reagle/rust-sak), under tags such as `26.11.0-meta.7`, and this fork picks them up through a single `[patch]` entry in `Cargo.toml`. Only the colour stack (step 10 below) adds that entry; everything after it inherits it.
 
-**How it was made.** The changes were planned and implemented with Claude (Anthropic's AI assistant, via Claude Code), using the project's own [OpenSpec](https://github.com/reagle/open-photo-ai/tree/roadmap/openspec/changes) process, with independent AI reviews for correctness and security. I test the result. Every commit carries a `Co-Authored-By: Claude` trailer.
+**How it was made.** The changes were planned with the project's own [OpenSpec](https://github.com/reagle/open-photo-ai/tree/roadmap/openspec/changes) process and reviewed for correctness and security. I test the result.
 
 **How the branches are arranged (2026-12-01).** Every series is based on upstream `main` at 6941b0b (26.11.0 plus four commits, after upstream rewrote its history on 2026-11-29). Every branch is merge-free. Five small series sit directly on upstream `main`; everything else is one stack, in the merge order below, each series on the one before it. A series lists only its own commits, so compare a branch with the one before it. "Needs" names the earlier steps a series uses; "order only" means it is stacked for the merge order and uses nothing before it. Sizes are commits and lines added/removed against the step before it.
 
